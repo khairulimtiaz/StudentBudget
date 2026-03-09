@@ -7,10 +7,10 @@ def dashboard(user):
         
         choice = input("Enter your choice: ")
         if choice == "1":
-            categories_screen() #to be coded
+            categories_screen(user) #to be coded
 
         elif choice == "2":
-            transactions_screen() #to be coded
+            transactions_screen(user) #to be coded
 
         else:
             print("Invalid input. Please enter 1 or 2.")
