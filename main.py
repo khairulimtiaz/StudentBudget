@@ -50,6 +50,15 @@ class Category:
         
         return currentAmount  
 
+    def spentAmount(self, transactions):
+        spent = 0
+        for t in transactions:
+            if t.category is self and t.amount < 0:
+                spent += abs(t.amount)
+        return spent
+
+    def getTransactions(self, transactions):
+        return [t for t in transactions if t.category is self]
          
 
 class User:
@@ -57,7 +66,111 @@ class User:
         self.categories = []
         self.transactions = []
         self.monthly_income = 0
+
+    def addTransaction(self, transaction):
+        self.transactions.append(transaction)
+
+    def addCategory(self, category):
+        self.categories.append(category)       
             
+
+
+
+
+
+
+
+
+    # dummy data 
+def setupDummyData():
+    user = User()
+    user.monthly_income = 1200
+
+    # create categories
+    rent        = Category("Rent",          500)
+    groceries   = Category("Groceries",     200)
+    travel      = Category("Travel",        100)
+    entertainment = Category("Entertainment", 80)
+    savings     = Category("Savings",       200)
+    misc        = Category("Miscellaneous", 120)
+
+    # add categories to user
+    for cat in [rent, groceries, travel, entertainment, savings, misc]:
+        user.addCategory(cat)
+
+    # add transactions
+    transactions = [
+        Transaction(rent,           "01/02/2026", -500,  "Monthly rent payment"),
+        Transaction(groceries,      "03/02/2026", -45,   "Tesco weekly shop"),
+        Transaction(groceries,      "10/02/2026", -32.5, "Sainsburys top up"),
+        Transaction(groceries,      "17/02/2026", -28,   "Lidl shop"),
+        Transaction(travel,         "04/02/2026", -20,   "TfL Oyster top up"),
+        Transaction(travel,         "14/02/2026", -20,   "TfL Oyster top up"),
+        Transaction(entertainment,  "07/02/2026", -12,   "Vue cinema ticket"),
+        Transaction(entertainment,  "20/02/2026", -15,   "Bowling with friends"),
+        Transaction(savings,        "01/02/2026", -100,  "Monthly savings transfer"),
+        Transaction(misc,           "12/02/2026", -8.99, "Amazon purchase"),
+        Transaction(groceries,      "05/02/2026", 10,    "Refund from Tesco"),  # refund example
+    ]
+
+    for t in transactions:
+        user.transactions.append(t)
+
+    return user
+
+
+
+def displayCategoryDetail(category, transactions):
+    categoryTransactions = category.getTransactions(transactions)
+
+    print("\n" + category.name + " - TRANSACTIONS")
+    print("Allocated: £" + str(category.allocatedAmount))
+    print("Spent:     £" + str(category.spentAmount(transactions)))
+    print("Remaining: £" + str(category.currentAmount(transactions)))
+    print()
+
+    if not categoryTransactions:
+        print("No transactions recorded for this category.")
+    else:
+        for t in categoryTransactions:
+            date_str = t.date.strftime("%d/%m/%Y")
+            print(date_str + "  £" + str(t.amount) + "  " + t.description)
+    print()
+
+
+
+def categoriesScreen(user):
+    while True:
+        
+
+        print("Enter a category number to see its transactions")
+        print("Enter 0 to go back")
+        print()
+
+        for i, category in enumerate(user.categories, start=1):
+            print(str(i) + ". " + category.name)
+
+        print()
+        userInput = input("Your choice: ").strip()
+
+        if userInput == "0":
+            print("Returning to dashboard...")
+            break
+
+        if not userInput.isdigit():
+            print("Invalid input - please enter a number.")
+            continue
+
+        choice = int(userInput)
+
+        if choice < 1 or choice > len(user.categories):
+            print("Invalid choice - please enter a number between 1 and " + str(len(user.categories)))
+            continue
+
+        selectedCategory = user.categories[choice - 1]
+        displayCategoryDetail(selectedCategory, user.transactions)
+
+        input("Press Enter to go back...")
 
 """
 main thing to understand from codebase:
@@ -77,18 +190,6 @@ e.g myNewTransaction = Transaction(myNewCategory, "01/01/2026, -500, "my groceri
 
 
     
-#testing
-
-myUser = User()
-RentCategory = Category("Rent", 1000)
-myUser.categories.append(RentCategory)
-myTransaction = Transaction(RentCategory, "1/02/2026", -100, "my rent for feb!!")
-myTransaction2 = Transaction(RentCategory, "1/03/2026", -100, "my rent for march!!")
-myUser.transactions.append(myTransaction)
-myUser.transactions.append(myTransaction2)
-
-
-
-print(myTransaction.amount)
-print(myUser.transactions[0].category.name)
-print(myUser.categories[0].currentAmount(myUser.transactions))
+#test\
+user = setupDummyData()
+categoriesScreen(user)
