@@ -1,4 +1,5 @@
 from datetime import datetime
+from saveData import save, load
 
 class Transaction:
     
@@ -172,24 +173,21 @@ def categoriesScreen(user):
 
         input("Press Enter to go back...")
 
-"""
-main thing to understand from codebase:
-- similar to how Java works, and how the Tetris assignment from term 1 was, we have a main class called User, the object of which stores all our core information
-
-- we have two lists, categories and transactions
-- List transactions stores objects of Class Transaction, with their date, amount, description, and category
-- List categories stores objects of Class Category, with their name and allocated amount (i.e. total monthly allocation)
-
-- to create a category, you can just do it simply by myNewCategory = Category("Groceries", 100000) 
-- to create a transaction, you have to give details like the date, amount, description and the category object 
-e.g myNewTransaction = Transaction(myNewCategory, "01/01/2026, -500, "my groceries for today")
-- and then it should be appended to the transactions list
-
-- see testing below for more information and examples
-"""
-
-
+   
     
 #test\
+    
+    
 user = setupDummyData()
-categoriesScreen(user)
+save(user)
+
+user2 = load()
+
+if user2 == -1:
+    print("Error, file was not found")
+else:
+    print("categories screen user 2")
+    categoriesScreen(user2)
+    
+
+
