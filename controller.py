@@ -93,11 +93,19 @@ def recordTransaction(user):
     categoryNames = [cat.name for cat in user.categories]
     inputData = getTransactionInput(categoryNames)
 
-    # find the category object from the name
-    category = user.findCategory(inputData["category_name"])
-    if category is None:
-        displayError("Category not found")
+    # find the category object from the number
+    choiceStr = inputData["category_choice"]
+    if not choiceStr.isdigit():
+        displayError("Invalid input - please enter a number.")
         return
+ 
+    choiceNum = int(choiceStr)
+    if choiceNum < 1 or choiceNum > len(user.categories):
+        displayError("Invalid choice - please enter a number between 1 and " + str(len(user.categories)))
+        return
+ 
+    category = user.categories[choiceNum - 1]
+ 
 
     # try to create and store the transaction
     try:

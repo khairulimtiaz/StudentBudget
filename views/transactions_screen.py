@@ -10,10 +10,10 @@ def displayTransactionsMenu():
 
 def getTransactionInput(categoryNames):
     print("\nCategories:")
-    for name in categoryNames:
-        print(name)
+    for i, name in enumerate(categoryNames, start=1):
+        print(str(i) + ". " + name)
 
-    categoryName = input("Enter category name: ").strip()
+    categoryChoice = input("Enter category number: ").strip()
     date = input("Enter date (DD/MM/YYYY): ").strip()
 
     while True:
@@ -29,7 +29,7 @@ def getTransactionInput(categoryNames):
     description = input("Enter description: ").strip()
 
     return {
-        "category_name": categoryName,
+        "category_choice": categoryChoice,
         "date": date,
         "amount": amount,
         "description": description
