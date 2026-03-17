@@ -79,3 +79,23 @@ class User:
             if category.name.lower() == name.lower():
                 return category
         return None
+
+    def totalSpent(self):
+        total = 0
+        for t in self.transactions:
+            if t.amount < 0:
+                total += abs(t.amount)
+        return total
+
+    def totalAllocated(self):
+        total = 0
+        for cat in self.categories:
+            total += cat.allocatedAmount
+        return total
+
+    def availableToBudget(self):
+        return self.monthly_income - self.totalAllocated()
+
+    def recentTransactions(self, limit=5):
+        sortedList = sorted(self.transactions, key=lambda t: t.date, reverse=True)
+        return sortedList[:limit]
