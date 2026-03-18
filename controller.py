@@ -1,135 +1,184 @@
-from views.dashboard import displayDashboard
-from views.categories_screen import displayCategoriesList, displayCategoryDetail
-from views.transactions_screen import (
-    displayTransactionsMenu,
-    getTransactionInput,
-    displayAllTransactions,
-    displaySuccess,
-    displayError,
-)
+import customtkinter as ctk
 from model import Transaction
+from views.dashboard import DashboardView
+from views.categories_screen import CategoriesView
+from views.transactions_screen import TransactionsView
 
 
-def start(user):
-    showDashboard(user)
+class AppController(ctk.CTk):
+    """Main application window. Manages switching between screens and all logic."""
 
+    def __init__(self, user):
+        super().__init__()
+        self.user = user
+        self.title("StudentBudget")
+        self.geometry("900x700")
 
-def showDashboard(user):
-    while True:
-        choice = displayDashboard()
+        # container that holds all screens
+        self.container = ctk.CTkFrame(self)
+        self.container.pack(fill="both", expand=True)
 
-        if choice == "1":
-            categoriesScreen(user)
-        elif choice == "2":
-            transactionsScreen(user)
-        else:
-            print("Invalid input. Please enter 1 or 2.")
+        # create all screens
+        self.dashboardView = DashboardView(self.container, self)
+        self.categoriesView = CategoriesView(self.container, self)
+        self.transactionsView = TransactionsView(self.container, self)
 
+        # start on dashboard
+        self.showDashboardScreen()
 
-def categoriesScreen(user):
-    while True:
-        # convert model objects to plain dicts for the view
-        categoryData = []
-        for cat in user.categories:
-            categoryData.append({"name": cat.name})
+    # --- screen switching ---
 
-        choice = displayCategoriesList(categoryData)
+    def showDashboardScreen(self):
+        self.categoriesView.pack_forget()
+        self.transactionsView.pack_forget()
+        self.dashboardView.pack(fill="both", expand=True)
+        self.refreshDashboard()
 
-        if choice == "0":
-            break
+    def showCategoriesScreen(self):
+        self.dashboardView.pack_forget()
+        self.transactionsView.pack_forget()
+        self.categoriesView.pack(fill="both", expand=True)
+        self.refreshCategories()
 
-        if not choice.isdigit():
-            print("Invalid input - please enter a number.")
-            continue
+    def showTransactionsScreen(self):
+        self.dashboardView.pack_forget()
+        self.categoriesView.pack_forget()
+        self.transactionsView.pack(fill="both", expand=True)
+        self.refreshTransactions()
 
-        choiceNum = int(choice)
+    # --- dashboard logic ---
 
-        if choiceNum < 1 or choiceNum > len(user.categories):
-            print("Invalid choice - please enter a number between 1 and " + str(len(user.categories)))
-            continue
-
-        selectedCategory = user.categories[choiceNum - 1]
-        categoryDetail(user, selectedCategory)
-
-
-def categoryDetail(user, category):
-    # convert transactions to plain dicts for the view
-    transactionData = []
-    for t in category.getTransactions(user.transactions):
-        transactionData.append({
-            "date": t.date.strftime("%d/%m/%Y"),
-            "amount": t.amount,
-            "description": t.description,
-        })
-
-    displayCategoryDetail(
-        name=category.name,
-        allocated=category.allocatedAmount,
-        spent=category.spentAmount(user.transactions),
-        remaining=category.currentAmount(user.transactions),
-        transactions=transactionData,
-    )
-
-
-def transactionsScreen(user):
-    while True:
-        choice = displayTransactionsMenu()
-
-        if choice == "1":
-            recordTransaction(user)
-        elif choice == "2":
-            viewAllTransactions(user)
-        elif choice == "3":
-            break
-        else:
-            print("Invalid input. Please enter 1, 2, or 3.")
-
-
-def recordTransaction(user):
-    if len(user.categories) == 0:
-        displayError("No categories available")
-        return
-
-    categoryNames = [cat.name for cat in user.categories]
-    inputData = getTransactionInput(categoryNames)
-
-    # find the category object from the number
-    choiceStr = inputData["category_choice"]
-    if not choiceStr.isdigit():
-        displayError("Invalid input - please enter a number.")
-        return
- 
-    choiceNum = int(choiceStr)
-    if choiceNum < 1 or choiceNum > len(user.categories):
-        displayError("Invalid choice - please enter a number between 1 and " + str(len(user.categories)))
-        return
- 
-    category = user.categories[choiceNum - 1]
- 
-
-    # try to create and store the transaction
-    try:
-        transaction = Transaction(
-            category,
-            inputData["date"],
-            inputData["amount"],
-            inputData["description"],
+    def refreshDashboard(self):
+        # summary
+        self.dashboardView.updateSummary(
+            self.user.monthly_income,
+            self.user.totalSpent(),
+            self.user.availableToBudget(),
         )
-        user.addTransaction(transaction)
-        displaySuccess("Transaction added successfully")
-        displaySuccess(f"Current amount in {category.name}: {category.currentAmount(user.transactions)}")
-    except ValueError as e:
-        displayError(str(e))
 
+        # category dropdown
+        categoryNames = [cat.name for cat in self.user.categories]
+        self.dashboardView.updateCategoryDropdown(categoryNames)
 
-def viewAllTransactions(user):
-    transactionData = []
-    for t in user.transactions:
-        transactionData.append({
-            "category_name": t.category.name,
-            "date": t.date.strftime("%d/%m/%Y"),
-            "amount": t.amount,
-            "description": t.description,
-        })
+        # categories box
+        categoryData = []
+        for cat in self.user.categories:
+            categoryData.append({
+                "name": cat.name,
+                "allocated": cat.allocatedAmount,
+                "spent": cat.spentAmount(self.user.transactions),
+                "remaining": cat.currentAmount(self.user.transactions),
+            })
+        self.dashboardView.updateCategoriesBox(categoryData)
 
-    displayAllTransactions(transactionData)
+        # recent transactions
+        recentData = []
+        for t in self.user.recentTransactions(5):
+            recentData.append({
+                "description": t.description,
+                "category_name": t.category.name,
+                "date": t.date.strftime("%d/%m/%Y"),
+                "amount": t.amount,
+            })
+        self.dashboardView.updateTransactionsBox(recentData)
+
+    def addExpenseFromDashboard(self, data):
+        """Called when user clicks Add Expense on the dashboard."""
+        self._processTransaction(data, self.dashboardView)
+
+    # --- categories logic ---
+
+    def refreshCategories(self):
+        categoryData = []
+        for cat in self.user.categories:
+            categoryData.append({
+                "name": cat.name,
+                "allocated": cat.allocatedAmount,
+                "spent": cat.spentAmount(self.user.transactions),
+                "remaining": cat.currentAmount(self.user.transactions),
+            })
+        self.categoriesView.displayCategories(categoryData)
+
+    def showCategoryDetail(self, categoryName):
+        """Called when user clicks View Transactions on a category card."""
+        category = self.user.findCategory(categoryName)
+        if category is None:
+            return
+
+        transactionData = []
+        for t in category.getTransactions(self.user.transactions):
+            transactionData.append({
+                "date": t.date.strftime("%d/%m/%Y"),
+                "amount": t.amount,
+                "description": t.description,
+            })
+
+        self.categoriesView.displayCategoryDetail(
+            name=category.name,
+            allocated=category.allocatedAmount,
+            spent=category.spentAmount(self.user.transactions),
+            remaining=category.currentAmount(self.user.transactions),
+            transactions=transactionData,
+        )
+
+    # --- transactions logic ---
+
+    def refreshTransactions(self):
+        categoryNames = [cat.name for cat in self.user.categories]
+        self.transactionsView.updateCategoryDropdown(categoryNames)
+
+        transactionData = []
+        for t in self.user.transactions:
+            transactionData.append({
+                "category_name": t.category.name,
+                "date": t.date.strftime("%d/%m/%Y"),
+                "amount": t.amount,
+                "description": t.description,
+            })
+        self.transactionsView.displayAllTransactions(transactionData)
+
+    def addTransaction(self, data):
+        """Called when user clicks Add Transaction on the transactions screen."""
+        self._processTransaction(data, self.transactionsView)
+
+    # --- shared helper ---
+
+    def _processTransaction(self, data, view):
+        """Validate input, create Transaction via model, update view."""
+        # validate amount
+        try:
+            amount = float(data["amount"])
+        except ValueError:
+            view.showError("Amount must be a valid number.")
+            return
+
+        if amount == 0:
+            view.showError("Amount cannot be zero.")
+            return
+
+        # make expenses negative
+        if amount > 0:
+            amount = -amount
+
+        # find category
+        category = self.user.findCategory(data["category_name"])
+        if category is None:
+            view.showError("Category not found.")
+            return
+
+        # create transaction via model (validates date + description)
+        try:
+            transaction = Transaction(category, data["date"], amount, data["description"])
+            self.user.addTransaction(transaction)
+        except ValueError as e:
+            view.showError(str(e))
+            return
+
+        view.showSuccess("Transaction added successfully.")
+        view.clearForm()
+
+        # refresh whichever screen we're on
+        if view == self.dashboardView:
+            self.refreshDashboard()
+        elif view == self.transactionsView:
+            self.refreshTransactions()

@@ -1,5 +1,5 @@
 from model import User, Category, Transaction
-from controller import start
+from controller import AppController
 
 
 def setupDummyData():
@@ -39,4 +39,5 @@ def setupDummyData():
 
 
 user = setupDummyData()
-start(user)
+app = AppController(user)
+app.mainloop()
