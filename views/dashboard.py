@@ -18,11 +18,15 @@ class DashboardView(ctk.CTkFrame):
         self.buildUI()
 
     def buildUI(self):
-        title = ctk.CTkLabel(self, text="Dashboard", font=ctk.CTkFont(size=28, weight="bold"))
+        # scrollable container for all content
+        scrollFrame = ctk.CTkScrollableFrame(self)
+        scrollFrame.pack(fill="both", expand=True)
+
+        title = ctk.CTkLabel(scrollFrame, text="Dashboard", font=ctk.CTkFont(size=28, weight="bold"))
         title.pack(pady=10)
 
         # navigation buttons
-        buttonFrame = ctk.CTkFrame(self)
+        buttonFrame = ctk.CTkFrame(scrollFrame)
         buttonFrame.pack(fill="x", padx=20, pady=10)
 
         ctk.CTkButton(
@@ -36,20 +40,20 @@ class DashboardView(ctk.CTkFrame):
         ).pack(side="left", padx=10, pady=10)
 
         # summary
-        self.summaryLabel = ctk.CTkLabel(self, text="", justify="left")
+        self.summaryLabel = ctk.CTkLabel(scrollFrame, text="", justify="left")
         self.summaryLabel.pack(anchor="w", padx=20, pady=10)
 
         # categories box
-        ctk.CTkLabel(self, text="Budget Categories",
+        ctk.CTkLabel(scrollFrame, text="Budget Categories",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20)
-        self.categoriesBox = ctk.CTkTextbox(self, height=180)
+        self.categoriesBox = ctk.CTkTextbox(scrollFrame, height=180)
         self.categoriesBox.pack(fill="x", padx=20, pady=10)
 
         # quick add expense form
-        ctk.CTkLabel(self, text="Quick Add Expense",
+        ctk.CTkLabel(scrollFrame, text="Quick Add Expense",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20)
 
-        formFrame = ctk.CTkFrame(self)
+        formFrame = ctk.CTkFrame(scrollFrame)
         formFrame.pack(fill="x", padx=20, pady=10)
 
         ctk.CTkLabel(formFrame, text="Amount").pack(anchor="w", padx=10, pady=(10, 0))
@@ -69,10 +73,10 @@ class DashboardView(ctk.CTkFrame):
                       command=self.onAddExpense).pack(fill="x", padx=10, pady=15)
 
         # recent transactions
-        ctk.CTkLabel(self, text="Recent Transactions",
+        ctk.CTkLabel(scrollFrame, text="Recent Transactions",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20)
-        self.transactionsBox = ctk.CTkTextbox(self, height=180)
-        self.transactionsBox.pack(fill="both", expand=True, padx=20, pady=10)
+        self.transactionsBox = ctk.CTkTextbox(scrollFrame, height=180)
+        self.transactionsBox.pack(fill="x", padx=20, pady=(10, 20))
 
     def onAddExpense(self):
         """Collect form data and pass to controller."""
