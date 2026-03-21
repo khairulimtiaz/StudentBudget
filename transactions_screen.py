@@ -70,3 +70,51 @@ def check_spending_alerts(user):
             ratio = spent / allocated
             if ratio >= 0.8:
                 print(f"Alert: {category.name} is at {int(ratio * 100)}% of budget")
+
+
+def reallocate_budget(user):
+    if len(user.categories) < 2:
+        print("Not enough categories to reallocate")
+        return
+
+    print("Categories:")
+    for category in user.categories:
+        print(category.name)
+
+    from_category = None
+    while from_category is None:
+        name = input("Move money FROM: ").strip()
+        from_category = find_category(user, name)
+        if from_category is None:
+            print("Category not found")
+
+    to_category = None
+    while to_category is None:
+        name = input("Move money TO: ").strip()
+        to_category = find_category(user, name)
+        if to_category is None:
+            print("Category not found")
+
+    if from_category == to_category:
+        print("Cannot transfer to the same category")
+        return
+
+    while True:
+        try:
+            amount = float(input("Amount to move: "))
+            if amount <= 0:
+                print("Amount must be positive")
+                continue
+            if amount > from_category.allocatedAmount:
+                print("Not enough budget in source category")
+                continue
+            break
+        except ValueError:
+            print("Invalid number")
+
+    from_category.allocatedAmount -= amount
+    to_category.allocatedAmount += amount
+
+    print("Reallocation successful")
+    print(f"{from_category.name}: {from_category.allocatedAmount}")
+    print(f"{to_category.name}: {to_category.allocatedAmount}")
