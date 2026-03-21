@@ -41,6 +41,7 @@ def add_transaction(user):
         user.transactions.append(transaction)
         print("Transaction added successfully")
         print(f"Current amount in {category.name}: {category.currentAmount(user.transactions)}")
+        check_spending_alerts(user)
     except ValueError as e:
         print(e)
 
