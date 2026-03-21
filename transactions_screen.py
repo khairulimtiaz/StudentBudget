@@ -58,3 +58,13 @@ def view_transactions(user):
         print(f"Amount: {transaction.amount}")
         print(f"Description: {transaction.description}")
         print()
+        def check_spending_alerts(user):
+    for category in user.categories:
+        allocated = category.allocatedAmount
+        current = category.currentAmount(user.transactions)
+        spent = allocated - current
+
+        if allocated > 0:
+            ratio = spent / allocated
+            if ratio >= 0.8:
+                print(f"Alert: {category.name} is at {int(ratio * 100)}% of budget")
