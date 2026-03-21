@@ -1,5 +1,7 @@
 from model import User, Category, Transaction
-from controller import AppController
+from AppController import AppController
+from saveData import load
+import customtkinter as ctk
 
 
 def setupDummyData():
@@ -38,6 +40,26 @@ def setupDummyData():
     return user
 
 
-user = setupDummyData()
-app = AppController(user)
-app.mainloop()
+def launchApp(user):
+    app = AppController(user)
+    app.mainloop()
+
+def launchOnboarding():
+    #Once View for onboarding is implemented, uncomment these lines and remove pass
+    
+    # root = ctk.CTk()
+    # ctrl = OnboardingController()
+    # view = OnboardingView(root, ctrl)   # view calls ctrl.set_view(self)
+    # root.mainloop()
+    pass
+
+
+
+user = load()
+
+if user is None: 
+    #replace with launchOnboarding()
+    user = setupDummyData()
+    launchApp(user)
+else:
+    launchApp(user)

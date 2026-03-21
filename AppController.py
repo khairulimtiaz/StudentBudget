@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from saveData import save, load
 from model import Transaction
 from views.dashboard import DashboardView
 from views.categories_screen import CategoriesView
@@ -22,9 +23,13 @@ class AppController(ctk.CTk):
         self.dashboardView = DashboardView(self.container, self)
         self.categoriesView = CategoriesView(self.container, self)
         self.transactionsView = TransactionsView(self.container, self)
+        
+        # calls on_close function when window is closed by the X button
+        self.protocol("WM_DELETE_WINDOW", self.on_close)
 
         # start on dashboard
         self.showDashboardScreen()
+
 
     # --- screen switching ---
 
@@ -176,9 +181,15 @@ class AppController(ctk.CTk):
 
         view.showSuccess("Transaction added successfully.")
         view.clearForm()
+        save(self.user)
 
         # refresh whichever screen we're on
         if view == self.dashboardView:
             self.refreshDashboard()
         elif view == self.transactionsView:
             self.refreshTransactions()
+            
+    
+    def on_close(self):
+        save(self.user)
+        self.destroy()

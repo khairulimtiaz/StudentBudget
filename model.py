@@ -67,6 +67,7 @@ class User:
         self.categories = []
         self.transactions = []
         self.monthly_income = 0
+        self.income_source: str | None = None
 
     def addTransaction(self, transaction):
         self.transactions.append(transaction)
