@@ -4,7 +4,7 @@ dataFile = "userFile.pkl"
 
 
 def save(userObject):
-    with open(dataFile, 'ab') as file:
+    with open(dataFile, 'wb') as file:
         pickle.dump(userObject, file)
         
         
@@ -13,6 +13,6 @@ def load():
         with open(dataFile, 'rb') as file:
             return pickle.load(file)
     except(FileNotFoundError):
-        return -1
+        return None
         
 

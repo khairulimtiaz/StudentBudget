@@ -1,5 +1,6 @@
 from model import User, Category, Transaction
 from controller import AppController
+from saveData import load
 
 
 def setupDummyData():
@@ -38,6 +39,11 @@ def setupDummyData():
     return user
 
 
-user = setupDummyData()
+user = load()
+
+if user is None: 
+    #onboarding logic goes here
+    user = setupDummyData()
+
 app = AppController(user)
 app.mainloop()
