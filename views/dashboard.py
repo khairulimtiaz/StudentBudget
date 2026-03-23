@@ -22,23 +22,6 @@ class DashboardView(ctk.CTkFrame):
         scrollFrame = ctk.CTkScrollableFrame(self)
         scrollFrame.pack(fill="both", expand=True)
 
-        title = ctk.CTkLabel(scrollFrame, text="Dashboard", font=ctk.CTkFont(size=28, weight="bold"))
-        title.pack(pady=10)
-
-        # navigation buttons
-        buttonFrame = ctk.CTkFrame(scrollFrame)
-        buttonFrame.pack(fill="x", padx=20, pady=10)
-
-        ctk.CTkButton(
-            buttonFrame, text="Categories Screen",
-            command=lambda: self.controller.showCategoriesScreen()
-        ).pack(side="left", padx=10, pady=10)
-
-        ctk.CTkButton(
-            buttonFrame, text="Transactions Screen",
-            command=lambda: self.controller.showTransactionsScreen()
-        ).pack(side="left", padx=10, pady=10)
-
         # summary
         self.summaryLabel = ctk.CTkLabel(scrollFrame, text="", justify="left")
         self.summaryLabel.pack(anchor="w", padx=20, pady=10)

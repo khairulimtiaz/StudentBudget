@@ -1,6 +1,6 @@
 import customtkinter as ctk
-from saveData import save, load
 from model import Transaction
+from saveData import save
 from views.dashboard import DashboardView
 from views.categories_screen import CategoriesView
 from views.transactions_screen import TransactionsView
@@ -15,6 +15,39 @@ class AppController(ctk.CTk):
         self.title("StudentBudget")
         self.geometry("900x700")
 
+        # navbar at top — always visible
+        self.navBar = ctk.CTkFrame(self, fg_color="#1a1a2e", corner_radius=0, height=50)
+        self.navBar.pack(fill="x")
+        self.navBar.pack_propagate(False)
+
+        ctk.CTkLabel(
+            self.navBar, text="StudentBudget",
+            font=ctk.CTkFont(size=20, weight="bold"),
+            text_color="white"
+        ).pack(side="left", padx=20)
+
+        # nav buttons (right-aligned)
+        self.transactionsNavBtn = ctk.CTkButton(
+            self.navBar, text="Transactions", width=120, height=32,
+            fg_color="transparent", hover_color="#2a2a4e",
+            command=self.showTransactionsScreen
+        )
+        self.transactionsNavBtn.pack(side="right", padx=5, pady=9)
+
+        self.categoriesNavBtn = ctk.CTkButton(
+            self.navBar, text="Categories", width=120, height=32,
+            fg_color="transparent", hover_color="#2a2a4e",
+            command=self.showCategoriesScreen
+        )
+        self.categoriesNavBtn.pack(side="right", padx=5, pady=9)
+
+        self.dashboardNavBtn = ctk.CTkButton(
+            self.navBar, text="Dashboard", width=120, height=32,
+            fg_color="transparent", hover_color="#2a2a4e",
+            command=self.showDashboardScreen
+        )
+        self.dashboardNavBtn.pack(side="right", padx=5, pady=9)
+
         # container that holds all screens
         self.container = ctk.CTkFrame(self)
         self.container.pack(fill="both", expand=True)
@@ -23,32 +56,44 @@ class AppController(ctk.CTk):
         self.dashboardView = DashboardView(self.container, self)
         self.categoriesView = CategoriesView(self.container, self)
         self.transactionsView = TransactionsView(self.container, self)
-        
-        # calls on_close function when window is closed by the X button
+
+        # save on window close
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
         # start on dashboard
         self.showDashboardScreen()
 
+    def on_close(self):
+        save(self.user)
+        self.destroy()
 
     # --- screen switching ---
+
+    def _highlightNavButton(self, activeBtn):
+        """Highlight the active nav button, reset others."""
+        for btn in [self.dashboardNavBtn, self.categoriesNavBtn, self.transactionsNavBtn]:
+            btn.configure(fg_color="transparent")
+        activeBtn.configure(fg_color="#3a3a6e")
 
     def showDashboardScreen(self):
         self.categoriesView.pack_forget()
         self.transactionsView.pack_forget()
         self.dashboardView.pack(fill="both", expand=True)
+        self._highlightNavButton(self.dashboardNavBtn)
         self.refreshDashboard()
 
     def showCategoriesScreen(self):
         self.dashboardView.pack_forget()
         self.transactionsView.pack_forget()
         self.categoriesView.pack(fill="both", expand=True)
+        self._highlightNavButton(self.categoriesNavBtn)
         self.refreshCategories()
 
     def showTransactionsScreen(self):
         self.dashboardView.pack_forget()
         self.categoriesView.pack_forget()
         self.transactionsView.pack(fill="both", expand=True)
+        self._highlightNavButton(self.transactionsNavBtn)
         self.refreshTransactions()
 
     # --- dashboard logic ---
@@ -227,8 +272,3 @@ class AppController(ctk.CTk):
             self.refreshDashboard()
         elif view == self.transactionsView:
             self.refreshTransactions()
-            
-    
-    def on_close(self):
-        save(self.user)
-        self.destroy()

@@ -16,20 +16,6 @@ class CategoriesView(ctk.CTkFrame):
         self.buildUI()
 
     def buildUI(self):
-        # header with back button
-        headerFrame = ctk.CTkFrame(self)
-        headerFrame.pack(fill="x", padx=20, pady=10)
-
-        ctk.CTkButton(
-            headerFrame, text="← Back to Dashboard", width=160,
-            command=lambda: self.controller.showDashboardScreen()
-        ).pack(side="left")
-
-        ctk.CTkLabel(
-            headerFrame, text="Categories",
-            font=ctk.CTkFont(size=28, weight="bold")
-        ).pack(side="left", padx=20)
-
         # scrollable content area
         self.scrollFrame = ctk.CTkScrollableFrame(self)
         self.scrollFrame.pack(fill="both", expand=True, padx=20, pady=10)

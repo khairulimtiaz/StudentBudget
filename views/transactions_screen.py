@@ -18,20 +18,6 @@ class TransactionsView(ctk.CTkFrame):
         self.buildUI()
 
     def buildUI(self):
-        # header with back button
-        headerFrame = ctk.CTkFrame(self)
-        headerFrame.pack(fill="x", padx=20, pady=10)
-
-        ctk.CTkButton(
-            headerFrame, text="← Back to Dashboard", width=160,
-            command=lambda: self.controller.showDashboardScreen()
-        ).pack(side="left")
-
-        ctk.CTkLabel(
-            headerFrame, text="Transactions",
-            font=ctk.CTkFont(size=28, weight="bold")
-        ).pack(side="left", padx=20)
-
         # add transaction form
         ctk.CTkLabel(self, text="Add Transaction",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20, pady=(10, 0))
