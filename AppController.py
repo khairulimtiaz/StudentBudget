@@ -217,7 +217,7 @@ class AppController(ctk.CTk):
         self.transactionsView.updateCategoryDropdown(categoryNames)
 
         transactionData = []
-        for t in self.user.transactions:
+        for t in reversed(self.user.transactions):
             transactionData.append({
                 "category_name": t.category.name,
                 "date": t.date.strftime("%d/%m/%Y"),
@@ -245,9 +245,12 @@ class AppController(ctk.CTk):
             view.showError("Amount cannot be zero.")
             return
 
-        # make expenses negative
-        if amount > 0:
+        # apply expense/refund sign based on type
+        txType = data.get("type", "expense")
+        if txType == "expense" and amount > 0:
             amount = -amount
+        elif txType == "refund" and amount < 0:
+            amount = abs(amount)
 
         # find category
         category = self.user.findCategory(data["category_name"])

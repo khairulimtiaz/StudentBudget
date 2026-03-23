@@ -14,6 +14,7 @@ class DashboardView(ctk.CTkFrame):
         self.category_var = ctk.StringVar()
         self.description_var = ctk.StringVar()
         self.date_var = ctk.StringVar(value=datetime.now().strftime("%d/%m/%Y"))
+        self.type_var = ctk.StringVar(value="expense")
 
         self.buildUI()
 
@@ -54,15 +55,22 @@ class DashboardView(ctk.CTkFrame):
         self.categoriesFrame = ctk.CTkFrame(scrollFrame, fg_color="transparent")
         self.categoriesFrame.pack(fill="x", padx=20, pady=10)
 
-        # quick add expense form
-        ctk.CTkLabel(scrollFrame, text="Quick Add Expense",
+        # quick add transaction form
+        ctk.CTkLabel(scrollFrame, text="Quick Add Transaction",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20)
 
         formFrame = ctk.CTkFrame(scrollFrame)
         formFrame.pack(fill="x", padx=20, pady=10)
 
-        ctk.CTkLabel(formFrame, text="Amount").pack(anchor="w", padx=10, pady=(10, 0))
-        ctk.CTkEntry(formFrame, textvariable=self.amount_var).pack(fill="x", padx=10, pady=5)
+        # type toggle
+        ctk.CTkLabel(formFrame, text="Type").pack(anchor="w", padx=10, pady=(10, 0))
+        typeFrame = ctk.CTkFrame(formFrame, fg_color="transparent")
+        typeFrame.pack(fill="x", padx=10, pady=5)
+        ctk.CTkRadioButton(typeFrame, text="Expense", variable=self.type_var, value="expense").pack(side="left", padx=(0, 20))
+        ctk.CTkRadioButton(typeFrame, text="Refund", variable=self.type_var, value="refund").pack(side="left")
+
+        ctk.CTkLabel(formFrame, text="Amount (£)").pack(anchor="w", padx=10, pady=(10, 0))
+        ctk.CTkEntry(formFrame, textvariable=self.amount_var, placeholder_text="e.g. 12.50").pack(fill="x", padx=10, pady=5)
 
         ctk.CTkLabel(formFrame, text="Category").pack(anchor="w", padx=10, pady=(10, 0))
         self.categoryDropdown = ctk.CTkComboBox(formFrame, variable=self.category_var, values=[])
@@ -90,6 +98,7 @@ class DashboardView(ctk.CTkFrame):
             "category_name": self.category_var.get().strip(),
             "description": self.description_var.get().strip(),
             "date": self.date_var.get().strip(),
+            "type": self.type_var.get(),
         }
         self.controller.addExpenseFromDashboard(data)
 
@@ -97,6 +106,7 @@ class DashboardView(ctk.CTkFrame):
         self.amount_var.set("")
         self.description_var.set("")
         self.date_var.set(datetime.now().strftime("%d/%m/%Y"))
+        self.type_var.set("expense")
 
     # --- methods the controller calls to update the display ---
 
