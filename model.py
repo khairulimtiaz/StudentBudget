@@ -67,13 +67,30 @@ class User:
         self.categories = []
         self.transactions = []
         self.monthly_income = 0
-        self.income_source: str | None = None
 
     def addTransaction(self, transaction):
         self.transactions.append(transaction)
 
     def addCategory(self, category):
         self.categories.append(category)
+
+    def removeCategory(self, category, moveToCategory):
+        if category is moveToCategory:
+            raise ValueError("Cannot move transactions to the same category being deleted.")
+        if category not in self.categories:
+            raise ValueError("Category not found.")
+        if moveToCategory not in self.categories:
+            raise ValueError("Target category not found.")
+
+        # move all transactions to the target category
+        for t in self.transactions:
+            if t.category is category:
+                t.category = moveToCategory
+
+        # add the deleted category's allocated amount to the target
+        moveToCategory.allocatedAmount += category.allocatedAmount
+
+        self.categories.remove(category)
 
     def findCategory(self, name):
         for category in self.categories:
@@ -98,5 +115,32 @@ class User:
         return self.monthly_income - self.totalAllocated()
 
     def recentTransactions(self, limit=5):
-        sortedList = sorted(self.transactions, key=lambda t: t.date, reverse=True)
-        return sortedList[:limit]
+        indexed = list(enumerate(self.transactions))
+        indexed.sort(key=lambda pair: (pair[1].date, pair[0]), reverse=True)
+        return [t for i, t in indexed[:limit]]
+
+    def reallocateBudget(self, fromCategory, toCategory, amount):
+        if fromCategory is toCategory:
+            raise ValueError("Cannot transfer to the same category.")
+        if amount <= 0:
+            raise ValueError("Amount must be positive.")
+        remaining = fromCategory.currentAmount(self.transactions)
+        if amount > remaining:
+            raise ValueError(f"Not enough budget in {fromCategory.name}. Only £{remaining:.2f} remaining.")
+        fromCategory.allocatedAmount -= amount
+        toCategory.allocatedAmount += amount
+
+    def getSpendingAlerts(self):
+        """Returns list of dicts for categories at 80%+ spending."""
+        alerts = []
+        for cat in self.categories:
+            if cat.allocatedAmount > 0:
+                spent = cat.spentAmount(self.transactions)
+                ratio = spent / cat.allocatedAmount
+                if ratio >= 0.8:
+                    alerts.append({
+                        "name": cat.name,
+                        "percentage": int(ratio * 100),
+                        "remaining": cat.currentAmount(self.transactions),
+                    })
+        return alerts

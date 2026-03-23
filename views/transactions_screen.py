@@ -14,24 +14,11 @@ class TransactionsView(ctk.CTkFrame):
         self.category_var = ctk.StringVar()
         self.description_var = ctk.StringVar()
         self.date_var = ctk.StringVar(value=datetime.now().strftime("%d/%m/%Y"))
+        self.type_var = ctk.StringVar(value="expense")
 
         self.buildUI()
 
     def buildUI(self):
-        # header with back button
-        headerFrame = ctk.CTkFrame(self)
-        headerFrame.pack(fill="x", padx=20, pady=10)
-
-        ctk.CTkButton(
-            headerFrame, text="← Back to Dashboard", width=160,
-            command=lambda: self.controller.showDashboardScreen()
-        ).pack(side="left")
-
-        ctk.CTkLabel(
-            headerFrame, text="Transactions",
-            font=ctk.CTkFont(size=28, weight="bold")
-        ).pack(side="left", padx=20)
-
         # add transaction form
         ctk.CTkLabel(self, text="Add Transaction",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20, pady=(10, 0))
@@ -39,8 +26,15 @@ class TransactionsView(ctk.CTkFrame):
         formFrame = ctk.CTkFrame(self)
         formFrame.pack(fill="x", padx=20, pady=10)
 
-        ctk.CTkLabel(formFrame, text="Amount").pack(anchor="w", padx=10, pady=(10, 0))
-        ctk.CTkEntry(formFrame, textvariable=self.amount_var).pack(fill="x", padx=10, pady=5)
+        # type toggle
+        ctk.CTkLabel(formFrame, text="Type").pack(anchor="w", padx=10, pady=(10, 0))
+        typeFrame = ctk.CTkFrame(formFrame, fg_color="transparent")
+        typeFrame.pack(fill="x", padx=10, pady=5)
+        ctk.CTkRadioButton(typeFrame, text="Expense", variable=self.type_var, value="expense").pack(side="left", padx=(0, 20))
+        ctk.CTkRadioButton(typeFrame, text="Refund", variable=self.type_var, value="refund").pack(side="left")
+
+        ctk.CTkLabel(formFrame, text="Amount (£)").pack(anchor="w", padx=10, pady=(10, 0))
+        ctk.CTkEntry(formFrame, textvariable=self.amount_var, placeholder_text="e.g. 12.50").pack(fill="x", padx=10, pady=5)
 
         ctk.CTkLabel(formFrame, text="Category").pack(anchor="w", padx=10, pady=(10, 0))
         self.categoryDropdown = ctk.CTkComboBox(formFrame, variable=self.category_var, values=[])
@@ -59,8 +53,8 @@ class TransactionsView(ctk.CTkFrame):
         ctk.CTkLabel(self, text="All Transactions",
                      font=ctk.CTkFont(size=20, weight="bold")).pack(anchor="w", padx=20)
 
-        self.transactionsBox = ctk.CTkTextbox(self, height=250)
-        self.transactionsBox.pack(fill="both", expand=True, padx=20, pady=10)
+        self.transactionsFrame = ctk.CTkScrollableFrame(self)
+        self.transactionsFrame.pack(fill="both", expand=True, padx=20, pady=10)
 
     def onAddTransaction(self):
         """Collect form data and pass to controller."""
@@ -69,6 +63,7 @@ class TransactionsView(ctk.CTkFrame):
             "category_name": self.category_var.get().strip(),
             "description": self.description_var.get().strip(),
             "date": self.date_var.get().strip(),
+            "type": self.type_var.get(),
         }
         self.controller.addTransaction(data)
 
@@ -76,6 +71,7 @@ class TransactionsView(ctk.CTkFrame):
         self.amount_var.set("")
         self.description_var.set("")
         self.date_var.set(datetime.now().strftime("%d/%m/%Y"))
+        self.type_var.set("expense")
 
     def updateCategoryDropdown(self, categoryNames):
         if not categoryNames:
@@ -85,17 +81,31 @@ class TransactionsView(ctk.CTkFrame):
             self.category_var.set(categoryNames[0])
 
     def displayAllTransactions(self, transactions):
-        self.transactionsBox.delete("1.0", "end")
+        for widget in self.transactionsFrame.winfo_children():
+            widget.destroy()
+
         if not transactions:
-            self.transactionsBox.insert("end", "No transactions recorded.\n")
+            ctk.CTkLabel(self.transactionsFrame, text="No transactions recorded.",
+                         text_color="#aaaaaa").pack(pady=20)
             return
-        for i, t in enumerate(transactions, start=1):
-            self.transactionsBox.insert("end", f"Transaction {i}\n")
-            self.transactionsBox.insert("end", f"Category: {t['category_name']}\n")
-            self.transactionsBox.insert("end", f"Date: {t['date']}\n")
-            self.transactionsBox.insert("end", f"Amount: £{t['amount']:.2f}\n")
-            self.transactionsBox.insert("end", f"Description: {t['description']}\n")
-            self.transactionsBox.insert("end", "\n")
+
+        for t in transactions:
+            row = ctk.CTkFrame(self.transactionsFrame)
+            row.pack(fill="x", pady=2)
+
+            ctk.CTkLabel(row, text=t["date"], width=85,
+                         font=ctk.CTkFont(size=12), text_color="#888888").pack(side="left", padx=(12, 5), pady=8)
+
+            ctk.CTkLabel(row, text=t["category_name"],
+                         font=ctk.CTkFont(size=11), text_color="#aaaaaa").pack(side="left", padx=(0, 10), pady=8)
+
+            ctk.CTkLabel(row, text=t["description"],
+                         font=ctk.CTkFont(size=12)).pack(side="left", padx=5, pady=8)
+
+            amount_color = "#4CAF50" if t["amount"] > 0 else "#e05555"
+            ctk.CTkLabel(row, text=f"£{t['amount']:.2f}",
+                         font=ctk.CTkFont(size=13, weight="bold"),
+                         text_color=amount_color).pack(side="right", padx=12, pady=8)
 
     def showSuccess(self, message):
         messagebox.showinfo("Success", message)
