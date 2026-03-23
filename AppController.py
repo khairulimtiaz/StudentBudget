@@ -104,6 +104,14 @@ class AppController(ctk.CTk):
             })
         self.categoriesView.displayCategories(categoryData)
 
+        # update dropdowns for reallocation
+        categoryNames = [cat.name for cat in self.user.categories]
+        self.categoriesView.updateCategoryDropdowns(categoryNames)
+
+        # show spending alerts
+        alerts = self.user.getSpendingAlerts()
+        self.categoriesView.displayAlerts(alerts)
+
     def showCategoryDetail(self, categoryName):
         """Called when user clicks View Transactions on a category card."""
         category = self.user.findCategory(categoryName)
@@ -125,6 +133,37 @@ class AppController(ctk.CTk):
             remaining=category.currentAmount(self.user.transactions),
             transactions=transactionData,
         )
+
+    def reallocateBudget(self, data):
+        """Called when user clicks Transfer on the categories screen."""
+        # validate amount
+        try:
+            amount = float(data["amount"])
+        except ValueError:
+            self.categoriesView.showError("Amount must be a valid number.")
+            return
+
+        # find categories
+        fromCategory = self.user.findCategory(data["from_name"])
+        toCategory = self.user.findCategory(data["to_name"])
+
+        if fromCategory is None or toCategory is None:
+            self.categoriesView.showError("Category not found.")
+            return
+
+        # call model to do the transfer
+        try:
+            self.user.reallocateBudget(fromCategory, toCategory, amount)
+        except ValueError as e:
+            self.categoriesView.showError(str(e))
+            return
+
+        self.categoriesView.showSuccess(
+            f"Transferred £{amount:.2f} from {fromCategory.name} to {toCategory.name}."
+        )
+        self.categoriesView.clearReallocForm()
+        save(self.user)
+        self.refreshCategories()
 
     # --- transactions logic ---
 
