@@ -55,10 +55,11 @@ class CategoriesView(ctk.CTkFrame):
 
         # detail panel (hidden by default)
         self.detailFrame = ctk.CTkFrame(self)
-        self.detailLabel = ctk.CTkLabel(self.detailFrame, text="", justify="left")
-        self.detailLabel.pack(anchor="w", padx=10, pady=5)
-        self.detailBox = ctk.CTkTextbox(self.detailFrame, height=200)
-        self.detailBox.pack(fill="both", expand=True, padx=10, pady=10)
+        self.detailLabel = ctk.CTkLabel(self.detailFrame, text="", justify="left",
+                                         font=ctk.CTkFont(size=14))
+        self.detailLabel.pack(anchor="w", padx=15, pady=(10, 5))
+        self.detailTransactionsFrame = ctk.CTkScrollableFrame(self.detailFrame)
+        self.detailTransactionsFrame.pack(fill="both", expand=True, padx=10, pady=10)
         ctk.CTkButton(
             self.detailFrame, text="← Back to Categories",
             command=self.hideDetail
@@ -128,37 +129,72 @@ class CategoriesView(ctk.CTkFrame):
             card = ctk.CTkFrame(self.listFrame)
             card.pack(fill="x", pady=5)
 
-            ctk.CTkLabel(
-                card, text=cat["name"],
-                font=ctk.CTkFont(size=16, weight="bold")
-            ).pack(anchor="w", padx=15, pady=(10, 2))
+            # top row: name and remaining
+            topRow = ctk.CTkFrame(card, fg_color="transparent")
+            topRow.pack(fill="x", padx=15, pady=(10, 2))
 
-            ctk.CTkLabel(
-                card,
-                text=f"Allocated: £{cat['allocated']:.2f}   |   Spent: £{cat['spent']:.2f}   |   Remaining: £{cat['remaining']:.2f}",
-                font=ctk.CTkFont(size=12)
-            ).pack(anchor="w", padx=15, pady=(0, 5))
+            ctk.CTkLabel(topRow, text=cat["name"],
+                         font=ctk.CTkFont(size=16, weight="bold")).pack(side="left")
+
+            remaining = cat["remaining"]
+            remaining_color = "#e05555" if remaining < 0 else "#4CAF50"
+            remaining_text = f"£{remaining:.2f} left" if remaining >= 0 else "OVERSPENT"
+            ctk.CTkLabel(topRow, text=remaining_text,
+                         font=ctk.CTkFont(size=13), text_color=remaining_color).pack(side="right")
+
+            # progress bar
+            pct = min(cat["spent"] / cat["allocated"], 1.0) if cat["allocated"] > 0 else 0
+            bar_color = "#e05555" if pct >= 1.0 else "#f0a500" if pct >= 0.8 else "#4CAF50"
+            progressBar = ctk.CTkProgressBar(card, progress_color=bar_color, height=10)
+            progressBar.pack(fill="x", padx=15, pady=(0, 4))
+            progressBar.set(pct)
+
+            # bottom row: allocated, spent, button
+            bottomRow = ctk.CTkFrame(card, fg_color="transparent")
+            bottomRow.pack(fill="x", padx=15, pady=(0, 10))
+
+            ctk.CTkLabel(bottomRow, text=f"£{cat['allocated']:.2f} allocated",
+                         font=ctk.CTkFont(size=11), text_color="#888888").pack(side="left")
+            ctk.CTkLabel(bottomRow, text=f"£{cat['spent']:.2f} spent",
+                         font=ctk.CTkFont(size=11), text_color="#888888").pack(side="left", padx=15)
 
             ctk.CTkButton(
-                card, text="View Transactions", width=140,
+                bottomRow, text="View Transactions", width=140, height=28,
                 command=lambda name=cat["name"]: self.controller.showCategoryDetail(name)
-            ).pack(anchor="w", padx=15, pady=(0, 10))
+            ).pack(side="right")
 
     def displayCategoryDetail(self, name, allocated, spent, remaining, transactions):
         """Show detail view for a single category."""
         self.scrollFrame.pack_forget()
         self.detailFrame.pack(fill="both", expand=True, padx=20, pady=10)
 
+        remaining_color = "#e05555" if remaining < 0 else "#4CAF50"
         self.detailLabel.configure(
-            text=f"{name}\nAllocated: £{allocated:.2f}   |   Spent: £{spent:.2f}   |   Remaining: £{remaining:.2f}"
+            text=f"{name}     Allocated: £{allocated:.2f}   |   Spent: £{spent:.2f}   |   Remaining: £{remaining:.2f}"
         )
 
-        self.detailBox.delete("1.0", "end")
+        # clear old rows
+        for widget in self.detailTransactionsFrame.winfo_children():
+            widget.destroy()
+
         if not transactions:
-            self.detailBox.insert("end", "No transactions recorded for this category.\n")
+            ctk.CTkLabel(self.detailTransactionsFrame, text="No transactions recorded for this category.",
+                         text_color="#aaaaaa").pack(pady=20)
         else:
             for t in transactions:
-                self.detailBox.insert("end", f"{t['date']}  £{t['amount']:.2f}  {t['description']}\n")
+                row = ctk.CTkFrame(self.detailTransactionsFrame)
+                row.pack(fill="x", pady=2)
+
+                ctk.CTkLabel(row, text=t["date"], width=85,
+                             font=ctk.CTkFont(size=12), text_color="#888888").pack(side="left", padx=(12, 5), pady=8)
+
+                ctk.CTkLabel(row, text=t["description"],
+                             font=ctk.CTkFont(size=12)).pack(side="left", padx=5, pady=8)
+
+                amount_color = "#4CAF50" if t["amount"] > 0 else "#e05555"
+                ctk.CTkLabel(row, text=f"£{t['amount']:.2f}",
+                             font=ctk.CTkFont(size=13, weight="bold"),
+                             text_color=amount_color).pack(side="right", padx=12, pady=8)
 
     def hideDetail(self):
         """Go back from detail view to category list."""
