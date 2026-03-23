@@ -67,13 +67,30 @@ class User:
         self.categories = []
         self.transactions = []
         self.monthly_income = 0
-        self.income_source: str | None = None
 
     def addTransaction(self, transaction):
         self.transactions.append(transaction)
 
     def addCategory(self, category):
         self.categories.append(category)
+
+    def removeCategory(self, category, moveToCategory):
+        if category is moveToCategory:
+            raise ValueError("Cannot move transactions to the same category being deleted.")
+        if category not in self.categories:
+            raise ValueError("Category not found.")
+        if moveToCategory not in self.categories:
+            raise ValueError("Target category not found.")
+
+        # move all transactions to the target category
+        for t in self.transactions:
+            if t.category is category:
+                t.category = moveToCategory
+
+        # add the deleted category's allocated amount to the target
+        moveToCategory.allocatedAmount += category.allocatedAmount
+
+        self.categories.remove(category)
 
     def findCategory(self, name):
         for category in self.categories:

@@ -12,6 +12,8 @@ class CategoriesView(ctk.CTkFrame):
         self.from_var = ctk.StringVar()
         self.to_var = ctk.StringVar()
         self.realloc_amount_var = ctk.StringVar()
+        self.new_cat_name_var = ctk.StringVar()
+        self.new_cat_amount_var = ctk.StringVar()
 
         self.buildUI()
 
@@ -53,6 +55,26 @@ class CategoriesView(ctk.CTkFrame):
             command=self.onReallocate
         ).pack(fill="x", padx=10, pady=15)
 
+        # add category section
+        ctk.CTkLabel(
+            self.scrollFrame, text="Add Category",
+            font=ctk.CTkFont(size=20, weight="bold")
+        ).pack(anchor="w", pady=(10, 5))
+
+        addCatFrame = ctk.CTkFrame(self.scrollFrame)
+        addCatFrame.pack(fill="x", pady=(0, 10))
+
+        ctk.CTkLabel(addCatFrame, text="Name").pack(anchor="w", padx=10, pady=(10, 0))
+        ctk.CTkEntry(addCatFrame, textvariable=self.new_cat_name_var, placeholder_text="e.g. Subscriptions").pack(fill="x", padx=10, pady=5)
+
+        ctk.CTkLabel(addCatFrame, text="Allocated Amount (£)").pack(anchor="w", padx=10, pady=(10, 0))
+        ctk.CTkEntry(addCatFrame, textvariable=self.new_cat_amount_var, placeholder_text="e.g. 50").pack(fill="x", padx=10, pady=5)
+
+        ctk.CTkButton(
+            addCatFrame, text="Add Category",
+            command=self.onAddCategory
+        ).pack(fill="x", padx=10, pady=15)
+
         # detail panel (hidden by default)
         self.detailFrame = ctk.CTkFrame(self)
         self.detailLabel = ctk.CTkLabel(self.detailFrame, text="", justify="left",
@@ -76,6 +98,18 @@ class CategoriesView(ctk.CTkFrame):
 
     def clearReallocForm(self):
         self.realloc_amount_var.set("")
+
+    def onAddCategory(self):
+        """Collect new category data and pass to controller."""
+        data = {
+            "name": self.new_cat_name_var.get().strip(),
+            "allocated": self.new_cat_amount_var.get().strip(),
+        }
+        self.controller.addNewCategory(data)
+
+    def clearAddCategoryForm(self):
+        self.new_cat_name_var.set("")
+        self.new_cat_amount_var.set("")
 
     # --- methods the controller calls ---
 
@@ -163,6 +197,12 @@ class CategoriesView(ctk.CTkFrame):
                 command=lambda name=cat["name"]: self.controller.showCategoryDetail(name)
             ).pack(side="right")
 
+            ctk.CTkButton(
+                bottomRow, text="Delete", width=70, height=28,
+                fg_color="#e05555", hover_color="#c04444",
+                command=lambda name=cat["name"]: self.onDeleteCategory(name)
+            ).pack(side="right", padx=(0, 5))
+
     def displayCategoryDetail(self, name, allocated, spent, remaining, transactions):
         """Show detail view for a single category."""
         self.scrollFrame.pack_forget()
@@ -201,6 +241,43 @@ class CategoriesView(ctk.CTkFrame):
         self.detailFrame.pack_forget()
         self.scrollFrame.pack(fill="both", expand=True, padx=20, pady=10)
         self.controller.refreshCategories()
+
+    def onDeleteCategory(self, categoryName):
+        """Show a dialog to pick where to move transactions, then delete."""
+        # get other category names for the dropdown
+        otherNames = []
+        for cat in self.controller.user.categories:
+            if cat.name != categoryName:
+                otherNames.append(cat.name)
+
+        if not otherNames:
+            self.showError("Cannot delete the only category.")
+            return
+
+        # create dialog window
+        dialog = ctk.CTkToplevel(self)
+        dialog.title(f"Delete {categoryName}")
+        dialog.geometry("400x200")
+        dialog.grab_set()
+
+        ctk.CTkLabel(dialog, text=f'Delete "{categoryName}"?',
+                     font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20, 5))
+        ctk.CTkLabel(dialog, text="Move transactions and budget to:",
+                     font=ctk.CTkFont(size=12)).pack(pady=(0, 10))
+
+        moveToVar = ctk.StringVar(value=otherNames[0])
+        ctk.CTkComboBox(dialog, variable=moveToVar, values=otherNames).pack(padx=20, pady=5)
+
+        def confirm():
+            self.controller.deleteCategory(categoryName, moveToVar.get())
+            dialog.destroy()
+
+        btnFrame = ctk.CTkFrame(dialog, fg_color="transparent")
+        btnFrame.pack(pady=15)
+        ctk.CTkButton(btnFrame, text="Cancel", width=100, fg_color="transparent",
+                      command=dialog.destroy).pack(side="left", padx=10)
+        ctk.CTkButton(btnFrame, text="Delete", width=100, fg_color="#e05555",
+                      hover_color="#c04444", command=confirm).pack(side="left", padx=10)
 
     def showSuccess(self, message):
         messagebox.showinfo("Success", message)

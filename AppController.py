@@ -210,6 +210,59 @@ class AppController(ctk.CTk):
         save(self.user)
         self.refreshCategories()
 
+    def addNewCategory(self, data):
+        """Called when user clicks Add Category on the categories screen."""
+        name = data.get("name", "").strip()
+        amountStr = data.get("allocated", "").strip()
+
+        if not name:
+            self.categoriesView.showError("Category name cannot be empty.")
+            return
+
+        # check for duplicate
+        if self.user.findCategory(name) is not None:
+            self.categoriesView.showError(f'"{name}" already exists.')
+            return
+
+        try:
+            allocated = float(amountStr)
+        except ValueError:
+            self.categoriesView.showError("Allocated amount must be a valid number.")
+            return
+
+        if allocated < 0:
+            self.categoriesView.showError("Allocated amount cannot be negative.")
+            return
+
+        from model import Category
+        category = Category(name, allocated)
+        self.user.addCategory(category)
+        self.categoriesView.showSuccess(f'Category "{name}" added.')
+        self.categoriesView.clearAddCategoryForm()
+        save(self.user)
+        self.refreshCategories()
+
+    def deleteCategory(self, categoryName, moveToName):
+        """Called when user confirms category deletion."""
+        category = self.user.findCategory(categoryName)
+        moveToCategory = self.user.findCategory(moveToName)
+
+        if category is None or moveToCategory is None:
+            self.categoriesView.showError("Category not found.")
+            return
+
+        try:
+            self.user.removeCategory(category, moveToCategory)
+        except ValueError as e:
+            self.categoriesView.showError(str(e))
+            return
+
+        self.categoriesView.showSuccess(
+            f'Deleted "{categoryName}". Transactions and budget moved to "{moveToName}".'
+        )
+        save(self.user)
+        self.refreshCategories()
+
     # --- transactions logic ---
 
     def refreshTransactions(self):
