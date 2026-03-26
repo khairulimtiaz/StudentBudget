@@ -1,13 +1,17 @@
+"""
+Main application window. Manages switching between screens and all logic.
+"""
+
+
 import customtkinter as ctk
-from model import Transaction
-from saveData import save
+from model.model import Transaction
+from saveData import saveToFile
 from views.dashboard import DashboardView
 from views.categories_screen import CategoriesView
 from views.transactions_screen import TransactionsView
 
 
 class AppController(ctk.CTk):
-    """Main application window. Manages switching between screens and all logic."""
 
     def __init__(self, user):
         super().__init__()
@@ -64,7 +68,7 @@ class AppController(ctk.CTk):
         self.showDashboardScreen()
 
     def on_close(self):
-        save(self.user)
+        saveToFile(self.user)
         self.destroy()
 
     # --- screen switching ---
@@ -207,7 +211,7 @@ class AppController(ctk.CTk):
             f"Transferred £{amount:.2f} from {fromCategory.name} to {toCategory.name}."
         )
         self.categoriesView.clearReallocForm()
-        save(self.user)
+        saveToFile(self.user)
         self.refreshCategories()
 
     def addNewCategory(self, data):
@@ -234,12 +238,12 @@ class AppController(ctk.CTk):
             self.categoriesView.showError("Allocated amount cannot be negative.")
             return
 
-        from model import Category
+        from model.model import Category
         category = Category(name, allocated)
         self.user.addCategory(category)
         self.categoriesView.showSuccess(f'Category "{name}" added.')
         self.categoriesView.clearAddCategoryForm()
-        save(self.user)
+        saveToFile(self.user)
         self.refreshCategories()
 
     def deleteCategory(self, categoryName, moveToName):
@@ -260,7 +264,7 @@ class AppController(ctk.CTk):
         self.categoriesView.showSuccess(
             f'Deleted "{categoryName}". Transactions and budget moved to "{moveToName}".'
         )
-        save(self.user)
+        saveToFile(self.user)
         self.refreshCategories()
 
     # --- transactions logic ---
@@ -321,7 +325,7 @@ class AppController(ctk.CTk):
 
         view.showSuccess("Transaction added successfully.")
         view.clearForm()
-        save(self.user)
+        saveToFile(self.user)
 
         # refresh whichever screen we're on
         if view == self.dashboardView:

@@ -1,8 +1,10 @@
 import customtkinter as ctk
 from tkinter import simpledialog, messagebox
 
-from OnboardingController import OnboardingController
-
+"""
+Onboarding screen
+Shows the 3-step first-run setup flow for the app
+"""
 
 class OnboardingView(ctk.CTkFrame):
     def __init__(self, parent, controller):

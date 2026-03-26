@@ -2,9 +2,13 @@ import customtkinter as ctk
 from tkinter import messagebox
 from datetime import datetime
 
+"""
+Transactions screen 
+shows display for adding new transactions and view all transactions.
+"""
 
 class TransactionsView(ctk.CTkFrame):
-    """Transactions screen - add new transactions and view all transactions."""
+    
 
     def __init__(self, parent, controller):
         super().__init__(parent)

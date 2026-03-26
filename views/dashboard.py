@@ -1,10 +1,15 @@
+"""
+Dashboard screen 
+Displays summary, categories, quick add, recent transactions.
+"""
+
+
 import customtkinter as ctk
 from tkinter import messagebox
 from datetime import datetime
 
-
 class DashboardView(ctk.CTkFrame):
-    """Dashboard screen - displays summary, categories, quick add, recent transactions."""
+    
 
     def __init__(self, parent, controller):
         super().__init__(parent)

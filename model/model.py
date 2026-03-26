@@ -1,7 +1,16 @@
+"""
+Defines the base classes and their methods for the app. 
+
+An object of the User class is the single source of truth for the app
+It stores a list of transaction objects and category objects. 
+
+"""
+
 from datetime import datetime
 
-
 class Transaction:
+    # An object of class Transaction represents a single transaction, with all of its information.
+    # This class uses setters for fields that require validation before storing, such as description and date. 
 
     def __init__(self, category, date, amount, description):
         self.category = category
@@ -13,6 +22,7 @@ class Transaction:
     def description(self):
         return self._description
 
+    
     @description.setter
     def description(self, value):
         words = value.strip().split()
@@ -37,7 +47,9 @@ class Transaction:
         self._date = parsedDate
 
 
+
 class Category:
+    # An object of class Category represents a single spending category in the app.
 
     def __init__(self, name, allocatedAmount):
         self.name = name
@@ -62,6 +74,8 @@ class Category:
 
 
 class User:
+    # An object of class User is the single source of truth for the app.
+    # It stores a list of categories and a list of global transactions.  
 
     def __init__(self):
         self.categories = []
@@ -131,7 +145,7 @@ class User:
         toCategory.allocatedAmount += amount
 
     def getSpendingAlerts(self):
-        """Returns list of dicts for categories at 80%+ spending."""
+        #Returns list of dicts for categories at >80% spending.
         alerts = []
         for cat in self.categories:
             if cat.allocatedAmount > 0:

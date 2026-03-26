@@ -1,9 +1,10 @@
-from saveData import load
-from AppController import AppController
-from OnboardingController import OnboardingController
+from saveData import loadFromFile
+from controllers.AppController import AppController
+from controllers.OnboardingController import OnboardingController
 from views.OnboardingView import OnboardingView
 import customtkinter as ctk
 
+ctk.set_appearance_mode("light")
 
 def launchApp(user):
     app = AppController(user)
@@ -17,13 +18,13 @@ def launchOnboarding():
     controller = OnboardingController()
     view = OnboardingView(root, controller)
 
-    # when onboarding finishes, destroy this window and launch main app
+    #when onboarding finishes, destroy this window and launch main app
     view.onComplete = lambda user: (root.destroy(), launchApp(user))
 
     root.mainloop()
 
 
-user = load()
+user = loadFromFile()
 
 if user is None:
     launchOnboarding()

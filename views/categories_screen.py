@@ -1,9 +1,14 @@
+"""
+Categories screen
+Shows list of categories, budget reallocation, and alerts.
+"""
+
 import customtkinter as ctk
 from tkinter import messagebox
 
 
 class CategoriesView(ctk.CTkFrame):
-    """Categories screen - shows list of categories, budget reallocation, and alerts."""
+    
 
     def __init__(self, parent, controller):
         super().__init__(parent)

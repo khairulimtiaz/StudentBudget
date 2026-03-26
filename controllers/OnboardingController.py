@@ -1,79 +1,26 @@
 """
-onboarding_controller.py
-------------------------
-Manages the 3-step first-run setup flow for StudentBudget.
+Manages the 3-step first-run setup flow for the app
+This controller calls the onboarding view UI to display the screens for each step, 
+receives the user's input and validates it. 
 
-Step 1 – Income:      Enter monthly income amount + income source.
-Step 2 – Categories:  Select 5–15 spending categories.
-Step 3 – Allocate:    Distribute income across selected categories.
+Step 1. Enter Monthly Income and Income Source
+        - Income must be a positive integer
+        
+Step 2. Choosing categories
+        - Also allows user to rename a default category or create a new category.
+        - Must select more than MIN_CATEGORIES and less than MAX_CATEGORIES
+        
+Step 3. Allocate monthly income to categories
+        - Available budget decreases in real time as the user allocates it to categories
+        - Should only let the user finish once Available to Budget amount is 0.
+        
 
-The controller enforces all business rules and exposes a clean interface
-for the UI layer (OnboardingView) to bind to.  The view is responsible
-for all rendering; this file contains zero UI code.
-
-The OnboardingController drives all business logic.  This view's only job is:
-- Render the three step panels.
-- Forward user interactions to the controller.
-- Respond to the controller's callbacks to update the UI.
-
-----------------------------------------------------------
-INTERACTION PATTERN 
-----------------------------------------------------------
- 
-  User action  ──►  view calls ctrl.on_*()  ──►  controller validates
-                                                       │
-                ◄── view.set_*/show_*/update_*() ◄────┘
- 
-The controller NEVER reads widget values directly.  Always push the raw
-string/value to the controller and let it decide what's valid.
-
-
-VIEW CONTRACT
-─────────────
-The UI developer must implement a class (e.g. OnboardingView) that:
-
-  • Calls controller.set_view(view) after construction so the controller
-    can push state updates to the view.
-
-  • Exposes the following methods that the controller will call:
-
-      show_step(step: int)
-          Transition the visible panel to step 1, 2, or 3.
-
-      set_next_enabled(enabled: bool)
-          Grey-out / re-enable the "Next" button.
-
-      set_income_error(message: str | None)
-          Show or clear an inline validation message on Step 1.
-
-      set_category_error(message: str | None)
-          Show or clear an inline validation message on Step 2.
-
-      set_allocation_error(message: str | None)
-          Show or clear an inline validation message on Step 3.
-
-      update_available_to_budget(amount: float)
-          Refresh the live "Available to budget: £X.XX" label on Step 3.
-
-      show_custom_category_dialog() -> str | None
-          Open a modal / dialog asking for a category name.
-          Returns the entered string, or None if cancelled.
-
-      show_rename_dialog(current_name: str) -> str | None
-          Open a modal / dialog pre-filled with current_name.
-          Returns the new name string, or None if cancelled.
-
-      on_setup_complete(user)
-          Called by the controller when setup finishes successfully.
-          Typically destroys this window and launches AppController(user).
 """
 
 
-from model import User, Category
-from saveData import save
+from model.model import User, Category
+from saveData import saveToFile
 
-
-# ── Default categories ────────────────────────────────────────────────────────
 
 DEFAULT_CATEGORIES: list[str] = [
     "Rent / Housing",
@@ -87,7 +34,7 @@ DEFAULT_CATEGORIES: list[str] = [
 MIN_CATEGORIES = 3
 MAX_CATEGORIES = 15
 
-# Source options shown as buttons on Step 1 (UI uses this list to build them)
+# Source options shown as buttons on Step 1 
 INCOME_SOURCES: list[str] = [
     "Student Loan",
     "Family Support",
@@ -95,14 +42,11 @@ INCOME_SOURCES: list[str] = [
 ]
 
 
-# ── Controller ────────────────────────────────────────────────────────────────
 
 class OnboardingController:
     """
-    Orchestrates the 3-step onboarding flow.
-
     Typical lifecycle
-    -----------------
+    
     1. Instantiate: ctrl = OnboardingController()
     2. Attach view:  ctrl.set_view(my_view)
     3. The view renders Step 1 and calls ctrl methods as the user interacts.
@@ -111,32 +55,31 @@ class OnboardingController:
     """
 
     def __init__(self):
-        # ── Step 1 state ──
+        # Step 1 state
         self._income_amount: float | None = None   # validated positive float
         self._income_source: str | None = None     # one of INCOME_SOURCES
 
-        # ── Step 2 state ──
+        # Step 2 state
         # Start with all defaults selected so the user can just deselect
         self._available_categories: list[str] = list(DEFAULT_CATEGORIES)
         self._selected_categories: set[str] = set(DEFAULT_CATEGORIES)
 
-        # ── Step 3 state ──
+        # Step 3 state 
         # Maps category name -> allocated amount (float, 0.0 by default)
         self._allocations: dict[str, float] = {}
 
-        # ── Current step (1-indexed) ──
+        # Current step
         self._current_step: int = 1
 
-        # ── Attached view (set via set_view) ──
         self._view = None
 
-    # View binding 
 
     def set_view(self, view) -> None:
         """Call this after constructing both controller and view."""
         self._view = view
         self._view.show_step(1)
         self._refresh_next_button()
+
 
     # public helpers for the View
 
@@ -380,6 +323,7 @@ class OnboardingController:
             self._view.show_step(self._current_step)
             
 
+
     # --- Internal helpers ---
 
     def _step1_valid(self) -> bool:
@@ -445,5 +389,5 @@ class OnboardingController:
             category = Category(name, allocated)
             user.addCategory(category)
 
-        save(user)
+        saveToFile(user)
         self._view.on_setup_complete(user)
